@@ -1,0 +1,46 @@
+# 局域网 / 个人自用模板（家庭 Linux 宿主机复用个人 OAuth 订阅）
+# 用法（在 fde-relay-release 仓库根目录执行）：
+#   docker compose --env-file .env -f pi-image/docker-compose.lan.yml up -d --build
+#   （若使用仓库根目录 .env，必须显式传 --env-file .env；否则 Compose 默认读取 pi-image/.env）
+#
+# 说明：
+#   - 宿主机 ~/.pi/agent 以只读方式挂载到 /host-pi-agent:ro（严禁反向写入宿主目录）
+#   - entrypoint.sh 在降权前以 root 将宿主 0600 auth.json 只读复制到 /run/meki-ctl/host-auth/auth.json (0400 meki-ctl)，
+#     供 meki-unitd (UID 10002) 安全合并至共享目录 /data/pi-agent/auth.json (0660 meki-ctl:meki)
+#   - pi-web-sessiond / pi-web-server 始终以非特权 meki (UID 10001) 运行，无法读取 /data/unit 与 /run/meki-ctl
+
+name: meki-pi-lan
+
+services:
+  meki-unit:
+    build:
+      context: ..
+      dockerfile: pi-image/Dockerfile
+    image: meki-pi:local
+    container_name: meki-unit-lan
+    restart: unless-stopped
+    ports:
+      - "${MEKI_HTTP_PORT:-8080}:8080"
+      - "127.0.0.1:${MEKI_OAUTH_PORT:-1455}:1455"
+    environment:
+      MEKI_DATA_DIR: /data
+      MEKI_HOST_PI_AGENT_DIR: /host-pi-agent
+      PI_CODING_AGENT_DIR: /data/pi-agent
+      PI_OAUTH_CALLBACK_HOST: "0.0.0.0"
+      MEKI_LISTEN: ":8080"
+      MEKI_RELAY_LISTEN: 127.0.0.1:18080
+      MEKI_RUNTIME: auto
+      MEKI_LOCK_BRAIN_MODE: "${MEKI_LOCK_BRAIN_MODE-builtin_pi}"
+      MEKI_BOOTSTRAP_DIR: "${MEKI_BOOTSTRAP_DIR:-/usr/local/share/meki-bootstrap}"
+      # MEKI_ADMIN_TOKEN: "${MEKI_ADMIN_TOKEN}"
+      # MEKI_FDE_MCP_TOKEN: "${MEKI_FDE_MCP_TOKEN}"
+      # MEKI_FDE_DEVICE_TOKEN: "${MEKI_FDE_DEVICE_TOKEN}"
+      # MEKI_PUBLIC_URL: "http://198.51.100.10:8080"
+    volumes:
+      - meki_unit_data:/data
+      - "${HOME}/.pi/agent:/host-pi-agent:ro"
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  meki_unit_data:

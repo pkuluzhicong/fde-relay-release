@@ -1,0 +1,33 @@
+{
+  "name": "@meki/pi-web-plugin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Optional MEKI FDE hardware control, privilege elevation, emergency disengage, and multi-slot management plugin for PI WEB.",
+  "keywords": ["pi-package"],
+  "files": [
+    "browser",
+    "extensions",
+    "server-plugin.js",
+    "README.md"
+  ],
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "pi": {
+    "extensions": ["./extensions/index.js"]
+  },
+  "piWeb": {
+    "plugins": [
+      {
+        "id": "meki-fde",
+        "defaultEnabled": true,
+        "browserRoot": "browser",
+        "module": "browser/pi-web-plugin.js",
+        "serverModule": "server-plugin.js",
+        "machineSpecific": true
+      }
+    ]
+  }
+}

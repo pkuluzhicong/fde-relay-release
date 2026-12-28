@@ -1,0 +1,82 @@
+# 多现场项目并排隔离部署示例（Slot 0/1: 独立 meki-pi 实例 + Slot 2: 独立 meki-mcp 实例）
+# 用法（在 fde-relay-release 仓库根目录执行）：
+#   docker compose --env-file .env -f pi-image/docker-compose.project.yml up -d --build
+#   （若使用仓库根目录 .env，必须显式传 --env-file .env；否则 Compose 默认读取 pi-image/.env）
+
+name: meki-project
+
+services:
+  meki-pi-proj-a:
+    build:
+      context: ..
+      dockerfile: pi-image/Dockerfile
+    image: meki-pi:local
+    container_name: meki-pi-proj-a
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MEKI_PROJ_A_PORT:-8101}:8080"
+    environment:
+      MEKI_DATA_DIR: /data
+      MEKI_LISTEN: ":8080"
+      MEKI_RELAY_LISTEN: 127.0.0.1:18080
+      MEKI_RUNTIME: auto
+      MEKI_LOCK_BRAIN_MODE: builtin_pi
+      MEKI_BOOTSTRAP_DIR: "${MEKI_BOOTSTRAP_DIR:-/usr/local/share/meki-bootstrap}"
+      MEKI_ADMIN_TOKEN: "${PROJ_A_ADMIN_TOKEN:-}"
+      MEKI_FDE_MCP_TOKEN: "${PROJ_A_MCP_TOKEN:-}"
+      MEKI_FDE_DEVICE_TOKEN: "${PROJ_A_DEVICE_TOKEN:-}"
+      DEEPSEEK_API_KEY: "${PROJ_A_DEEPSEEK_API_KEY:-}"
+    volumes:
+      - meki_proj_a_data:/data
+    security_opt:
+      - no-new-privileges:true
+
+  meki-pi-proj-b:
+    build:
+      context: ..
+      dockerfile: pi-image/Dockerfile
+    image: meki-pi:local
+    container_name: meki-pi-proj-b
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MEKI_PROJ_B_PORT:-8102}:8080"
+    environment:
+      MEKI_DATA_DIR: /data
+      MEKI_LISTEN: ":8080"
+      MEKI_RELAY_LISTEN: 127.0.0.1:18080
+      MEKI_RUNTIME: auto
+      MEKI_LOCK_BRAIN_MODE: builtin_pi
+      MEKI_BOOTSTRAP_DIR: "${MEKI_BOOTSTRAP_DIR:-/usr/local/share/meki-bootstrap}"
+      MEKI_ADMIN_TOKEN: "${PROJ_B_ADMIN_TOKEN:-}"
+      MEKI_FDE_MCP_TOKEN: "${PROJ_B_MCP_TOKEN:-}"
+      MEKI_FDE_DEVICE_TOKEN: "${PROJ_B_DEVICE_TOKEN:-}"
+      DASHSCOPE_API_KEY: "${PROJ_B_DASHSCOPE_API_KEY:-}"
+    volumes:
+      - meki_proj_b_data:/data
+    security_opt:
+      - no-new-privileges:true
+
+  meki-mcp-dev:
+    build:
+      context: ..
+      dockerfile: pi-image/Dockerfile.mcp
+    image: meki-mcp:local
+    container_name: meki-mcp-dev
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MEKI_PROJ_MCP_PORT:-8103}:8080"
+    environment:
+      MEKI_FDE_MCP_TOKEN: "${MCP_DEV_TOKEN:?set MCP_DEV_TOKEN}"
+      MEKI_FDE_DEVICE_TOKEN: "${MCP_DEV_DEVICE_TOKEN:?set MCP_DEV_DEVICE_TOKEN}"
+      MEKI_FDE_OPERATOR_TOKEN: "${MCP_DEV_OPERATOR_TOKEN:-}"
+      MEKI_BOOTSTRAP_DIR: "${MEKI_BOOTSTRAP_DIR:-/usr/local/share/meki-bootstrap}"
+    volumes:
+      - meki_mcp_dev_data:/data
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+
+volumes:
+  meki_proj_a_data:
+  meki_proj_b_data:
+  meki_mcp_dev_data:

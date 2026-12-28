@@ -1,0 +1,32 @@
+# 纯外部 MCP 极简镜像独立部署模板（meki-mcp）
+# 用法（在 fde-relay-release 仓库根目录执行）：
+#   1. 在仓库根目录 .env 或环境变量中设置 MEKI_FDE_MCP_TOKEN 与 MEKI_FDE_DEVICE_TOKEN（切勿提交 Git）
+#   2. docker compose --env-file .env -f pi-image/docker-compose.mcp.yml up -d --build
+#      （必须显式传 --env-file .env；否则 Compose 默认只读 pi-image/.env）
+#   3. 生产环境请在前方挂 Caddy / Nginx 终止 TLS
+
+name: meki-mcp
+
+services:
+  meki-mcp:
+    build:
+      context: ..
+      dockerfile: pi-image/Dockerfile.mcp
+    image: meki-mcp:local
+    container_name: meki-mcp
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MEKI_MCP_PORT:-8080}:8080"
+    environment:
+      MEKI_FDE_MCP_TOKEN: "${MEKI_FDE_MCP_TOKEN:?set MEKI_FDE_MCP_TOKEN}"
+      MEKI_FDE_DEVICE_TOKEN: "${MEKI_FDE_DEVICE_TOKEN:?set MEKI_FDE_DEVICE_TOKEN}"
+      MEKI_FDE_OPERATOR_TOKEN: "${MEKI_FDE_OPERATOR_TOKEN:-}"
+      MEKI_BOOTSTRAP_DIR: "${MEKI_BOOTSTRAP_DIR:-/usr/local/share/meki-bootstrap}"
+    volumes:
+      - meki_mcp_data:/data
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+
+volumes:
+  meki_mcp_data:

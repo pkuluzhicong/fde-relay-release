@@ -1,0 +1,83 @@
+# meki-mcp minimal thin assembly image (MIT)
+# Verifies prebuilt fde-relay against the Git-pinned pi-image/SHA256SUMS and
+# packages it into distroless/static (~11 MB). Build context MUST be the root of
+# fde-relay-release:
+#   docker build -f pi-image/Dockerfile.mcp -t meki-mcp:fde-v0.1.0 -t meki-mcp:local .
+
+ARG FETCH_BASE_IMAGE=debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
+ARG MCP_BASE_IMAGE=gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
+
+FROM ${FETCH_BASE_IMAGE} AS fetch
+ARG TARGETARCH
+ARG MEKI_VERSION=fde-v0.1.0
+ARG APT_MIRROR=""
+ARG RELEASE_BASE_URL=https://github.com/pkuluzhicong/fde-relay-release/releases/download
+ARG LOCAL_BIN_DIR=pi-image/local-bins
+ARG INCLUDE_BOOTSTRAP=0
+ARG BOOTSTRAP_PLATFORMS="linux-amd64 linux-arm64 darwin-arm64 darwin-amd64 windows-amd64.exe windows-arm64.exe"
+
+COPY pi-image/SHA256SUMS /tmp/SHA256SUMS
+COPY ${LOCAL_BIN_DIR} /tmp/local-bins
+RUN set -eu; \
+    arch="${TARGETARCH:-$(dpkg --print-architecture)}"; \
+    case "${arch}" in \
+      amd64|arm64) ;; \
+      *) echo "ERROR: unsupported arch ${arch}" >&2; exit 1 ;; \
+    esac; \
+    need_fetch=0; \
+    [ -f "/tmp/local-bins/fde-relay-linux-${arch}" ] || need_fetch=1; \
+    if [ "${INCLUDE_BOOTSTRAP}" = "1" ]; then \
+      for plat in ${BOOTSTRAP_PLATFORMS}; do \
+        [ -f "/tmp/local-bins/fde-bridge-${plat}" ] || need_fetch=1; \
+      done; \
+    fi; \
+    if [ "${need_fetch}" = "1" ] && ! command -v curl >/dev/null 2>&1; then \
+      if [ -n "${APT_MIRROR}" ]; then \
+        for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do \
+          [ -f "$f" ] || continue; \
+          sed -i -E "s#https?://(deb|security)\.debian\.org#http://${APT_MIRROR}#g" "$f"; \
+        done; \
+      fi; \
+      apt-get update; \
+      apt-get install -y --no-install-recommends ca-certificates curl; \
+      rm -rf /var/lib/apt/lists/*; \
+    fi; \
+    mkdir -p /tmp/bins /out /out/data /out/bootstrap; \
+    chmod 0700 /out/data; \
+    fetch_and_verify() { \
+      fname="$1"; \
+      dest="$2"; \
+      if [ -f "/tmp/local-bins/${fname}" ]; then \
+        cp "/tmp/local-bins/${fname}" "/tmp/bins/${fname}"; \
+      else \
+        curl -fsSL --retry 3 "${RELEASE_BASE_URL}/${MEKI_VERSION}/${fname}" -o "/tmp/bins/${fname}"; \
+      fi; \
+      line="$(awk -v f="${fname}" '($2 == f || $2 == "*" f) { print; c++ } END { if (c != 1) exit 1 }' /tmp/SHA256SUMS)"; \
+      printf '%s\n' "${line}" | (cd /tmp/bins && sha256sum -c -); \
+      install -m 0755 "/tmp/bins/${fname}" "${dest}"; \
+    }; \
+    fetch_and_verify "fde-relay-linux-${arch}" /out/fde-relay; \
+    if [ "${INCLUDE_BOOTSTRAP}" = "1" ]; then \
+      for plat in ${BOOTSTRAP_PLATFORMS}; do \
+        fetch_and_verify "fde-bridge-${plat}" "/out/bootstrap/fde-bridge-${plat}"; \
+      done; \
+    fi; \
+    rm -rf /tmp/bins /tmp/local-bins /tmp/SHA256SUMS
+
+FROM ${MCP_BASE_IMAGE}
+
+COPY --from=fetch /out/fde-relay /usr/local/bin/fde-relay
+COPY --from=fetch /out/bootstrap /usr/local/share/meki-bootstrap
+COPY --from=fetch --chown=65532:65532 /out/data /data
+
+ENV MEKI_BOOTSTRAP_DIR=/usr/local/share/meki-bootstrap
+
+VOLUME ["/data"]
+EXPOSE 8080
+USER nonroot:nonroot
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
+  CMD ["/usr/local/bin/fde-relay", "--healthcheck", "http://127.0.0.1:8080/healthz"]
+
+ENTRYPOINT ["/usr/local/bin/fde-relay"]
+CMD ["--listen", ":8080", "--standalone-mcp", "--state-file", "/data/relay_state.json"]

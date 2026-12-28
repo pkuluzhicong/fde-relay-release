@@ -1,0 +1,47 @@
+# 企业 BYO 自托管 / 国内 BYOK 模型直连模板
+# 用法（在 fde-relay-release 仓库根目录执行）：
+#   1. 将 MEKI_* 令牌与端口配置写入仓库根目录 .env（切勿提交 Git，仓库 .gitignore 已忽略 .env）
+#   2. 将模型 API Key（DEEPSEEK_API_KEY / DASHSCOPE_API_KEY / MOONSHOT_API_KEY / ZAI_CODING_CN_API_KEY / OPENROUTER_API_KEY）
+#      写入仓库根目录 .env.byo（由 env_file 独立读取，避免 Compose 拾取宿主机终端中的同名个人密钥；.gitignore 已忽略 .env.*）
+#   3. docker compose --env-file .env -f pi-image/docker-compose.byo.yml up -d --build
+#      （必须显式传 --env-file .env；否则 Compose 默认只读 pi-image/.env，MEKI_* 变量会变成空值）
+#   4. 生产环境请在前方挂 Caddy / Nginx 终止 TLS
+
+name: meki-pi-byo
+
+services:
+  meki-unit:
+    build:
+      context: ..
+      dockerfile: pi-image/Dockerfile
+    image: meki-pi:local
+    container_name: meki-unit-byo
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MEKI_BYO_PORT:-8080}:8080"
+      - "127.0.0.1:${MEKI_BYO_OAUTH_PORT:-1455}:1455"
+    env_file:
+      - path: ../.env.byo
+        required: false
+    environment:
+      MEKI_DATA_DIR: /data
+      MEKI_LISTEN: ":8080"
+      MEKI_RELAY_LISTEN: 127.0.0.1:18080
+      MEKI_RUNTIME: auto
+      MEKI_LOCK_BRAIN_MODE: "${MEKI_LOCK_BRAIN_MODE-builtin_pi}"
+      MEKI_BOOTSTRAP_DIR: "${MEKI_BOOTSTRAP_DIR:-/usr/local/share/meki-bootstrap}"
+      MEKI_ADMIN_TOKEN: "${MEKI_ADMIN_TOKEN:-}"
+      MEKI_FDE_MCP_TOKEN: "${MEKI_FDE_MCP_TOKEN:-}"
+      MEKI_FDE_DEVICE_TOKEN: "${MEKI_FDE_DEVICE_TOKEN:-}"
+      MEKI_PUBLIC_URL: "${MEKI_PUBLIC_URL:-https://meki-unit-01.example.com}"
+    volumes:
+      - meki_unit_byo_data:/data
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=64m
+      - /run/meki-ctl:mode=0700,uid=10002,gid=10002,size=4m
+
+volumes:
+  meki_unit_byo_data:

@@ -1,6 +1,19 @@
 Copyright (c) 2026 Meki Project. All rights reserved.
 
-Prebuilt binaries and documentation in this repository are provided as-is for
-authorized Meki FDE Ops users to install and operate the local fde-relay
-gateway. Redistribution of modified binaries or unauthorized commercial resale
-is not permitted without prior written permission.
+This license applies to the prebuilt binary executables distributed via GitHub
+Releases for this repository (`fde-relay`, `fde-relayw`, `fde-bridge`, and
+`meki-unitd`) and to the top-level user documentation files (`README.md`,
+`GUIDE.md`, `SKILL.md`, and `PORTAL.md`).
+
+It does NOT apply to files under the `pi-image/` directory, which are licensed
+separately under the MIT License (see `pi-image/LICENSE`).
+
+Prebuilt binaries and top-level documentation are provided "as is", without
+warranty of any kind, for authorized Meki FDE Ops users to install, verify, and
+operate Meki FDE Ops software. Redistribution of modified binaries or
+unauthorized commercial resale is not permitted without prior written
+permission.
+
+Statically linked open-source components (including the Go standard library and
+third-party Go modules) remain governed by their respective licenses; see
+`THIRD_PARTY_NOTICES` distributed alongside the release binaries.
