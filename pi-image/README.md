@@ -15,11 +15,11 @@ cd fde-relay-release
 
 # 极简 meki-mcp（约 11 MB，统一打 meki-mcp:local 标签对齐控制台 docker run 命令）
 docker build -f pi-image/Dockerfile.mcp \
-  -t meki-mcp:fde-v0.1.1 -t meki-mcp:local .
+  -t meki-mcp:fde-v0.1.2 -t meki-mcp:local .
 
 # meki-pi（默认 INCLUDE_BOOTSTRAP=0，省去约 40 MB+ 多平台破冰包）
 docker build -f pi-image/Dockerfile \
-  -t meki-pi:fde-v0.1.1 -t meki-pi:local .
+  -t meki-pi:fde-v0.1.2 -t meki-pi:local .
 ```
 
 ## 2. 国内加速源构建示例
@@ -27,19 +27,19 @@ docker build -f pi-image/Dockerfile \
 ```bash
 # meki-pi：APT / npm / node-pty 头文件走纯境内镜像，基础镜像保留官方同一 @sha256 摘要
 docker build -f pi-image/Dockerfile \
-  --build-arg MEKI_VERSION=fde-v0.1.1 \
+  --build-arg MEKI_VERSION=fde-v0.1.2 \
   --build-arg NODE_BASE_IMAGE=docker.m.daocloud.io/library/node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e \
   --build-arg APT_MIRROR=mirrors.tuna.tsinghua.edu.cn \
   --build-arg NPM_REGISTRY=https://registry.npmmirror.com \
   --build-arg NODE_DISTURL=https://npmmirror.com/mirrors/node \
-  -t meki-pi:fde-v0.1.1 -t meki-pi:local .
+  -t meki-pi:fde-v0.1.2 -t meki-pi:local .
 
 # meki-mcp：FETCH_BASE_IMAGE 与 MCP_BASE_IMAGE 均替换为加速站并保留同一 @sha256 摘要
 docker build -f pi-image/Dockerfile.mcp \
-  --build-arg MEKI_VERSION=fde-v0.1.1 \
+  --build-arg MEKI_VERSION=fde-v0.1.2 \
   --build-arg FETCH_BASE_IMAGE=docker.m.daocloud.io/library/debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c \
   --build-arg MCP_BASE_IMAGE=gcr.m.daocloud.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab \
-  -t meki-mcp:fde-v0.1.1 -t meki-mcp:local .
+  -t meki-mcp:fde-v0.1.2 -t meki-mcp:local .
 ```
 
 > **CDN 备注**：国内无代理实测 `docker.m.daocloud.io` / `gcr.m.daocloud.io` 可直连拉通；其 layer blob 会重定向到 `image-mirror.r2.daocloud.vip`（Cloudflare R2 CDN）。若所在企业严格内网拦截 Cloudflare，请将 `NODE_BASE_IMAGE` / `FETCH_BASE_IMAGE` / `MCP_BASE_IMAGE` 替换为纯境内企业/云厂商镜像站（保留同一 `@sha256` 摘要）。
@@ -50,13 +50,13 @@ docker build -f pi-image/Dockerfile.mcp \
   ```bash
   docker build -f pi-image/Dockerfile \
     --build-arg INCLUDE_BOOTSTRAP=1 \
-    -t meki-pi:fde-v0.1.1 -t meki-pi:local .
+    -t meki-pi:fde-v0.1.2 -t meki-pi:local .
   ```
 - **本地离线二进制覆盖**（CI 冒烟验证或已提前下载至 `./local-bins/` 时）：
   ```bash
   docker build -f pi-image/Dockerfile.mcp \
     --build-arg LOCAL_BIN_DIR=local-bins \
-    -t meki-mcp:fde-v0.1.1 -t meki-mcp:local .
+    -t meki-mcp:fde-v0.1.2 -t meki-mcp:local .
   ```
 
 ## 4. 使用 Compose 模板启动（注意 `--env-file .env`）

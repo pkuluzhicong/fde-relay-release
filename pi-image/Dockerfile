@@ -2,13 +2,13 @@
 # Downloads only the host-arch prebuilt fde-relay & meki-unitd binaries verified
 # against the Git-pinned pi-image/SHA256SUMS, while pulling OS/npm layers from
 # standard or regional mirrors. Build context MUST be the root of fde-relay-release:
-#   docker build -f pi-image/Dockerfile -t meki-pi:fde-v0.1.1 -t meki-pi:local .
+#   docker build -f pi-image/Dockerfile -t meki-pi:fde-v0.1.2 -t meki-pi:local .
 
 ARG NODE_BASE_IMAGE=node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
 FROM ${NODE_BASE_IMAGE}
 
 ARG TARGETARCH
-ARG MEKI_VERSION=fde-v0.1.1
+ARG MEKI_VERSION=fde-v0.1.2
 ARG APT_MIRROR=""
 ARG NPM_REGISTRY=https://registry.npmjs.org
 ARG NODE_DISTURL=""
