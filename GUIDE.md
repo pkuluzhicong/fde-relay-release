@@ -144,3 +144,10 @@ curl -fsS -X POST "https://<你的控制台域名>/api/v2/agent-bootstrap/claim"
 | `disengaged: true` 无法控制 | 急停锁止为 fail-closed。**托管设备物理三击硬锁**（`hard_locked: true` / `hard_lock_epoch > 0`）请直接在 `meki-coord` 网页控制台「设备管理 / FDE 工作台」点击 **解除硬锁** 并通过 Passkey 或账号密码确认（解锁指令 15 分钟内有效，无需 Tailscale/SSH）。**操作员急停**（`operator_disengaged: true`、非托管设备，或设备恢复出厂导致 `lock_epoch` 归零后）请在家里电脑的**交互式终端**执行 `fde-relay resume --slot <slot>` 并输入 `resume` 解除（非交互调用会被拒绝；`SKILL.md` 禁止 AI Agent 自行解除或修改 `slot-<slot>.state.json`）。 |
 | 固件升级顺序（`r8.0.9+`） | **务必先更新 `fde-relay` 与目标机 `fde-bridge`，再升级 S31 固件至 `r8.0.9+`**（旧版 `fde-relay` 会把 `soft_stop:` 当作永久急停锁死）。 |
 | 连接后突然断开想查原因 | 查看 `~/.config/meki/logs/slot-<slot>.log` 中的 `P2P agent session ended session=... state=... reason=... rx_pkts=... tx_pkts=...` 与 `Router detached P2P device session=...`。 |
+
+### 5.1 目标机 `--ephemeral` 自动引导 `cua-driver` 说明
+
+当目标电脑未预装 `cua-driver` 且 `fde-bridge` 以 `--ephemeral` 启动（未指定私有镜像 `--bootstrap-url`，或为占位域名 `*.invalid`）时：
+- **上游快路**：`fde-bridge` 会先尝试从 GitHub 下载固定版本 **`trycua/cua` `cua-driver-rs-v0.73.7`** 发布压缩包，按代码内置的官方 `SHA256SUMS` 校验完整压缩包后再解压，且**仅提取独立的 `cua-driver` / `cua-driver.exe`** 放入随进程退出销毁的临时目录（忽略其余可选伴生文件/SDK）。
+- **离线回退**：若目标网络屏蔽 GitHub、连接超时或校验失败，自动回退经由 MEKI `CH_SYS 0x0C/0x0D` 纯离线串口流拉取（无需人工安装）。
+- **企业禁用开关**：如需禁止目标机直连 GitHub，可在目标机环境设置 `MEKI_DISABLE_UPSTREAM_CUA_DOWNLOAD=1`，强制仅使用私有 `--bootstrap-url` 镜像或纯离线串口回退。

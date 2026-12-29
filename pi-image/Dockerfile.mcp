@@ -2,14 +2,14 @@
 # Verifies prebuilt fde-relay against the Git-pinned pi-image/SHA256SUMS and
 # packages it into distroless/static (~11 MB). Build context MUST be the root of
 # fde-relay-release:
-#   docker build -f pi-image/Dockerfile.mcp -t meki-mcp:fde-v0.1.0 -t meki-mcp:local .
+#   docker build -f pi-image/Dockerfile.mcp -t meki-mcp:fde-v0.1.1 -t meki-mcp:local .
 
 ARG FETCH_BASE_IMAGE=debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
 ARG MCP_BASE_IMAGE=gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
 
 FROM ${FETCH_BASE_IMAGE} AS fetch
 ARG TARGETARCH
-ARG MEKI_VERSION=fde-v0.1.0
+ARG MEKI_VERSION=fde-v0.1.1
 ARG APT_MIRROR=""
 ARG RELEASE_BASE_URL=https://github.com/pkuluzhicong/fde-relay-release/releases/download
 ARG LOCAL_BIN_DIR=pi-image/local-bins
